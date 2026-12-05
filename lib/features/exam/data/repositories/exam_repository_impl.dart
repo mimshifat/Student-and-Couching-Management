@@ -4,11 +4,14 @@ import '../../domain/entities/exam.dart';
 import '../../domain/entities/result.dart';
 import '../../domain/entities/detailed_result.dart';
 import '../../domain/entities/batch_summary.dart';
+import '../../domain/entities/student_exam_fee.dart';
 import '../../domain/repositories/exam_repository.dart';
 import '../models/exam_model.dart';
 import '../models/result_model.dart';
 import '../models/detailed_result_model.dart';
+import '../models/student_exam_fee_model.dart';
 import '../../../../core/database/database_helper.dart';
+import '../../../../core/utils/date_utils.dart';
 
 class ExamRepositoryImpl implements ExamRepository {
   final DatabaseHelper _dbHelper = DatabaseHelper();
@@ -397,5 +400,87 @@ class ExamRepositoryImpl implements ExamRepository {
     
     summaries.sort((a, b) => a.batchName.compareTo(b.batchName));
     return summaries;
+  }
+
+  @override
+  Future<List<StudentExamFee>> getExamFeesForStudent(int studentId) async {
+    final db = await _dbHelper.database;
+    final maps = await db.rawQuery('''
+      SELECT e.id AS exam_id,
+             e.batch_id,
+             e.title AS exam_title,
+             e.exam_type,
+             e.exam_date,
+             e.total_marks,
+             e.exam_fee,
+             e.batch_snapshot,
+             b.name AS live_batch_name,
+             MAX(r.id) AS result_id,
+             MAX(r.obtained_marks) AS obtained_marks,
+             MAX(COALESCE(r.is_absent, 0)) AS is_absent,
+             MAX(COALESCE(r.has_paid, 0)) AS has_paid
+      FROM $_examTable e
+      LEFT JOIN batches b ON e.batch_id = b.id
+      LEFT JOIN $_resultTable r ON r.exam_id = e.id AND r.student_id = ?
+      WHERE e.exam_fee IS NOT NULL AND e.exam_fee > 0
+        AND (
+          r.id IS NOT NULL
+          OR EXISTS (
+            SELECT 1 FROM enrollments en
+            WHERE en.student_id = ?
+              AND en.batch_id = e.batch_id
+              AND date(en.join_date) <= date(e.exam_date)
+              AND (en.leave_date IS NULL OR date(en.leave_date) >= date(e.exam_date))
+          )
+        )
+      GROUP BY e.id
+      ORDER BY e.exam_date DESC, e.id DESC
+    ''', [studentId, studentId]);
+
+    return maps
+        .map((m) => StudentExamFeeModel.fromMap(m, studentId: studentId))
+        .toList();
+  }
+
+  @override
+  Future<int> setExamFeePaid({
+    required int examId,
+    required int studentId,
+    required int batchId,
+    required bool hasPaid,
+  }) async {
+    final db = await _dbHelper.database;
+    return await db.transaction((txn) async {
+      final existing = await txn.query(
+        _resultTable,
+        columns: ['id'],
+        where: 'exam_id = ? AND student_id = ?',
+        whereArgs: [examId, studentId],
+      );
+
+      if (existing.isNotEmpty) {
+        await txn.update(
+          _resultTable,
+          {'has_paid': hasPaid ? 1 : 0},
+          where: 'exam_id = ? AND student_id = ?',
+          whereArgs: [examId, studentId],
+        );
+        return existing.first['id'] as int;
+      }
+
+      return await txn.insert(
+        _resultTable,
+        {
+          'exam_id': examId,
+          'student_id': studentId,
+          'batch_id': batchId,
+          'obtained_marks': null,
+          'is_absent': 0,
+          'has_paid': hasPaid ? 1 : 0,
+          'created_at': DateUtilsHelper.formatForDb(DateTime.now()),
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    });
   }
 }

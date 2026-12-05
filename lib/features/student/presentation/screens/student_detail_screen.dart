@@ -9,6 +9,7 @@ import '../../../enrollment/presentation/providers/enrollment_provider.dart';
 import '../../../enrollment/presentation/widgets/enrollment_history_widget.dart';
 import '../widgets/student_performance_widget.dart';
 import '../widgets/student_fee_history_widget.dart';
+import '../widgets/student_exam_fee_widget.dart';
 import '../providers/student_provider.dart';
 
 class StudentDetailScreen extends StatelessWidget {
@@ -30,7 +31,7 @@ class StudentDetailScreen extends StatelessWidget {
         final studentIdStr = 'STU${currentStudent.id?.toString().padLeft(4, '0') ?? '0000'}';
 
         return DefaultTabController(
-      length: 3,
+      length: 4,
       child: Scaffold(
         backgroundColor: const Color(0xFFF8F9FA),
         appBar: AppBar(
@@ -85,6 +86,7 @@ class StudentDetailScreen extends StatelessWidget {
             children: [
               _wrapTabContent(EnrollmentHistoryWidget(studentId: student.id!)),
               _wrapTabContent(StudentFeeHistoryWidget(studentId: student.id!)),
+              _wrapTabContent(StudentExamFeeWidget(studentId: student.id!)),
               _wrapTabContent(StudentPerformanceWidget(studentId: student.id!)),
             ],
           ),
@@ -283,6 +285,7 @@ class StudentDetailScreen extends StatelessWidget {
       tabs: [
         Tab(text: 'Enrollments'),
         Tab(text: 'Payments'),
+        Tab(text: 'Exam Fees'),
         Tab(text: 'Progress'),
       ],
     );

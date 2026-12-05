@@ -67,11 +67,17 @@ class _ResultEntryScreenState extends State<ResultEntryScreen> {
     return _marksControllers[studentId]!;
   }
 
+  Exam _resolveExam(ExamProvider provider) {
+    final id = widget.exam.id;
+    if (id == null) return widget.exam;
+    return provider.exams.where((e) => e.id == id).firstOrNull ?? widget.exam;
+  }
+
   /// Flushes every TextField value into the provider right before saving.
   /// This is the authoritative sync — we read what the user actually sees
   /// on screen, not what onChanged may or may not have captured.
   /// Skips absent students so their isAbsent flag is never overridden.
-  void _commitControllerValues(ExamProvider provider) {
+  void _commitControllerValues(ExamProvider provider, Exam exam) {
     for (final entry in _marksControllers.entries) {
       final studentId = entry.key;
       // Never override an absent student's status with stale controller text.
@@ -86,7 +92,7 @@ class _ResultEntryScreenState extends State<ResultEntryScreen> {
         provider.clearResultMarksSilent(studentId);
       } else {
         final marks = double.tryParse(text);
-        if (marks != null && marks >= 0 && marks <= widget.exam.totalMarks) {
+        if (marks != null && marks >= 0 && marks <= exam.totalMarks) {
           provider.updateResultMarksSilent(studentId, marks);
         }
       }
@@ -98,12 +104,13 @@ class _ResultEntryScreenState extends State<ResultEntryScreen> {
     setState(() => _isSaving = true);
 
     final provider = context.read<ExamProvider>();
+    final currentExam = _resolveExam(provider);
 
     try {
       // Always flush controller text → provider before saving.
-      _commitControllerValues(provider);
+      _commitControllerValues(provider, currentExam);
 
-      final success = await provider.saveResults(widget.exam.id!);
+      final success = await provider.saveResults(currentExam.id!);
 
       if (!mounted) return;
       setState(() => _isSaving = false);
@@ -129,6 +136,9 @@ class _ResultEntryScreenState extends State<ResultEntryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final examProvider = context.watch<ExamProvider>();
+    final currentExam = _resolveExam(examProvider);
+
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
       appBar: AppBar(
@@ -143,13 +153,17 @@ class _ResultEntryScreenState extends State<ResultEntryScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.edit, color: Colors.white, size: 20),
-            onPressed: () {
-              Navigator.push(
+            onPressed: () async {
+              final provider = context.read<ExamProvider>();
+              await Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (_) => ExamFormScreen(exam: widget.exam),
+                  builder: (_) => ExamFormScreen(exam: currentExam),
                 ),
               );
+              if (mounted) {
+                provider.prepareResultsForExam(_resolveExam(provider));
+              }
             },
           ),
         ],
@@ -158,7 +172,6 @@ class _ResultEntryScreenState extends State<ResultEntryScreen> {
         children: [
           // Compact Info Strip
           Container(
-            color: Colors.white,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             decoration: BoxDecoration(
               color: Colors.white,
@@ -171,29 +184,29 @@ class _ResultEntryScreenState extends State<ResultEntryScreen> {
                   _buildInfoCell(
                     icon: Icons.assignment_outlined,
                     label: 'Exam',
-                    value: widget.exam.title,
+                    value: currentExam.title,
                     flex: 3,
                   ),
                   _buildVerticalDivider(),
                   _buildInfoCell(
                     icon: Icons.group_outlined,
                     label: 'Batch',
-                    value: widget.exam.displayBatchName,
+                    value: currentExam.displayBatchName,
                     flex: 3,
                   ),
                   _buildVerticalDivider(),
                   _buildInfoCell(
                     icon: Icons.calendar_today_outlined,
                     label: 'Date',
-                    value: DateFormat('dd MMM yyyy').format(widget.exam.examDate),
+                    value: DateFormat('dd MMM yyyy').format(currentExam.examDate),
                     flex: 2,
                   ),
-                  if (widget.exam.examFee != null && widget.exam.examFee! > 0) ...[
+                  if (currentExam.examFee != null && currentExam.examFee! > 0) ...[
                     _buildVerticalDivider(),
                     _buildInfoCell(
                       icon: Icons.payments_outlined,
                       label: 'Fee',
-                      value: '৳ ${_formatMark(widget.exam.examFee!)}',
+                      value: '৳ ${_formatMark(currentExam.examFee!)}',
                       flex: 2,
                     ),
                   ],
@@ -206,6 +219,7 @@ class _ResultEntryScreenState extends State<ResultEntryScreen> {
           Expanded(
             child: Consumer<ExamProvider>(
               builder: (context, provider, child) {
+                final liveExam = _resolveExam(provider);
                 if (provider.isLoading) {
                   return const Center(child: CircularProgressIndicator());
                 }
@@ -225,7 +239,7 @@ class _ResultEntryScreenState extends State<ResultEntryScreen> {
                   ),
                   child: Column(
                     children: [
-                      _buildTableHeader(),
+                      _buildTableHeader(liveExam),
                       const Divider(height: 1, color: Color(0xFFF0F0F0)),
                       Expanded(
                         child: ListView.separated(
@@ -235,7 +249,7 @@ class _ResultEntryScreenState extends State<ResultEntryScreen> {
                           itemBuilder: (context, index) {
                             final result = provider.currentResults[index];
                             return RepaintBoundary(
-                              child: _buildTableRow(result, provider),
+                              child: _buildTableRow(result, provider, liveExam),
                             );
                           },
                         ),
@@ -348,8 +362,8 @@ class _ResultEntryScreenState extends State<ResultEntryScreen> {
     );
   }
 
-  Widget _buildTableHeader() {
-    final hasFee = widget.exam.examFee != null && widget.exam.examFee! > 0;
+  Widget _buildTableHeader(Exam exam) {
+    final hasFee = exam.examFee != null && exam.examFee! > 0;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       child: Row(
@@ -362,7 +376,7 @@ class _ResultEntryScreenState extends State<ResultEntryScreen> {
             flex: 2, 
             child: Center(
               child: Text(
-                'Marks\n(${_formatMark(widget.exam.totalMarks)})', 
+                'Marks\n(${_formatMark(exam.totalMarks)})', 
                 textAlign: TextAlign.center, 
                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.black87)
               )
@@ -386,7 +400,7 @@ class _ResultEntryScreenState extends State<ResultEntryScreen> {
     );
   }
 
-  Widget _buildTableRow(dynamic result, ExamProvider provider) {
+  Widget _buildTableRow(dynamic result, ExamProvider provider, Exam exam) {
     final ctrl = _controllerFor(result.studentId, result.obtainedMarks);
 
     return Padding(
@@ -434,12 +448,12 @@ class _ResultEntryScreenState extends State<ResultEntryScreen> {
                         final marks = double.tryParse(text);
                         if (marks == null) return;
                         // Validate against totalMarks and negatives
-                        if (marks < 0 || marks > widget.exam.totalMarks) {
+                        if (marks < 0 || marks > exam.totalMarks) {
                           ScaffoldMessenger.of(context)
                             ..clearSnackBars()
                             ..showSnackBar(SnackBar(
                               content: Text(
-                                marks < 0 ? 'Marks cannot be negative' : 'Marks cannot exceed ${_formatMark(widget.exam.totalMarks)}',
+                                marks < 0 ? 'Marks cannot be negative' : 'Marks cannot exceed ${_formatMark(exam.totalMarks)}',
                               ),
                               backgroundColor: Colors.red.shade700,
                               duration: const Duration(seconds: 2),
@@ -484,7 +498,7 @@ class _ResultEntryScreenState extends State<ResultEntryScreen> {
               ),
             ),
           ),
-          if (widget.exam.examFee != null && widget.exam.examFee! > 0)
+          if (exam.examFee != null && exam.examFee! > 0)
             Expanded(
               flex: 2,
               child: Center(

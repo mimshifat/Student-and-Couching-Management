@@ -3,6 +3,7 @@ import '../../domain/entities/exam.dart';
 import '../../domain/entities/result.dart';
 import '../../domain/entities/detailed_result.dart';
 import '../../domain/entities/batch_summary.dart';
+import '../../domain/entities/student_exam_fee.dart';
 import '../../domain/repositories/exam_repository.dart';
 import '../../../enrollment/domain/repositories/enrollment_repository.dart';
 
@@ -18,6 +19,17 @@ class ExamProvider with ChangeNotifier {
 
   List<DetailedResult> _detailedResults = [];
   List<DetailedResult> get detailedResults => _detailedResults;
+
+  List<StudentExamFee> _studentExamFees = [];
+  List<StudentExamFee> get studentExamFees => _studentExamFees;
+
+  int? _activeStudentExamFeeStudentId;
+
+  bool _isStudentExamFeesLoading = false;
+  bool get isStudentExamFeesLoading => _isStudentExamFeesLoading;
+
+  String? _studentExamFeesError;
+  String? get studentExamFeesError => _studentExamFeesError;
 
   bool _isLoading = false;
   bool get isLoading => _isLoading;
@@ -144,6 +156,8 @@ class ExamProvider with ChangeNotifier {
     try {
       await _repository.insertExam(exam);
       await loadAllExams();
+      await _refreshActiveStudentExamFees();
+      notifyListeners();
       return true;
     } catch (e) {
       _errorMessage = e.toString();
@@ -156,6 +170,8 @@ class ExamProvider with ChangeNotifier {
     try {
       await _repository.updateExam(exam);
       await loadAllExams();
+      await _refreshActiveStudentExamFees();
+      notifyListeners();
       return true;
     } catch (e) {
       _errorMessage = e.toString();
@@ -168,6 +184,8 @@ class ExamProvider with ChangeNotifier {
     try {
       await _repository.deleteExam(id);
       await loadAllExams();
+      await _refreshActiveStudentExamFees();
+      notifyListeners();
       return true;
     } catch (e) {
       _errorMessage = e.toString();
@@ -276,9 +294,79 @@ class ExamProvider with ChangeNotifier {
   Future<bool> saveResults(int examId) async {
     try {
       await _repository.saveResults(examId, _currentResults);
+      await _refreshActiveStudentExamFees();
+      notifyListeners();
       return true;
     } catch (e) {
       _errorMessage = e.toString();
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<void> loadStudentExamFees(int studentId) async {
+    _activeStudentExamFeeStudentId = studentId;
+    _isStudentExamFeesLoading = true;
+    _studentExamFeesError = null;
+    notifyListeners();
+
+    try {
+      _studentExamFees = await _repository.getExamFeesForStudent(studentId);
+    } catch (e) {
+      _studentExamFeesError = e.toString();
+    } finally {
+      _isStudentExamFeesLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> refreshStudentExamFees(int studentId) async {
+    _activeStudentExamFeeStudentId = studentId;
+    await _refreshActiveStudentExamFees();
+    notifyListeners();
+  }
+
+  Future<void> _refreshActiveStudentExamFees() async {
+    final studentId = _activeStudentExamFeeStudentId;
+    if (studentId == null) return;
+    try {
+      _studentExamFees = await _repository.getExamFeesForStudent(studentId);
+      _studentExamFeesError = null;
+    } catch (e) {
+      _studentExamFeesError = e.toString();
+    }
+  }
+
+  Future<bool> toggleStudentExamFeePaid(StudentExamFee item) async {
+    final nextPaid = !item.hasPaid;
+    try {
+      final resultId = await _repository.setExamFeePaid(
+        examId: item.examId,
+        studentId: item.studentId,
+        batchId: item.batchId,
+        hasPaid: nextPaid,
+      );
+      final idx = _studentExamFees.indexWhere((e) => e.examId == item.examId);
+      if (idx != -1) {
+        _studentExamFees[idx] = _studentExamFees[idx].copyWith(
+          resultId: resultId,
+          hasPaid: nextPaid,
+        );
+      }
+      // Keep currently loaded ResultEntryScreen results in sync immediately
+      final resultIdx = _currentResults.indexWhere(
+        (r) => r.examId == item.examId && r.studentId == item.studentId,
+      );
+      if (resultIdx != -1) {
+        _currentResults[resultIdx] = _currentResults[resultIdx].copyWith(
+          id: resultId,
+          hasPaid: nextPaid,
+        );
+      }
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _studentExamFeesError = e.toString();
       notifyListeners();
       return false;
     }

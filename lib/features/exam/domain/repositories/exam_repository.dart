@@ -2,6 +2,7 @@ import '../entities/exam.dart';
 import '../entities/result.dart';
 import '../entities/detailed_result.dart';
 import '../entities/batch_summary.dart';
+import '../entities/student_exam_fee.dart';
 
 abstract class ExamRepository {
   Future<int> insertExam(Exam exam);
@@ -25,4 +26,16 @@ abstract class ExamRepository {
 
   /// Returns one aggregate row per batch — avoids loading thousands of raw rows.
   Future<List<BatchSummary>> getBatchSummaries(int? batchId, {int? year, int? startMonth, int? endMonth});
+
+  /// Returns all exams with exam_fee > 0 applicable to [studentId], with payment status.
+  Future<List<StudentExamFee>> getExamFeesForStudent(int studentId);
+
+  /// Updates or inserts the payment status (`has_paid`) for a single student exam,
+  /// returning the affected `results.id`.
+  Future<int> setExamFeePaid({
+    required int examId,
+    required int studentId,
+    required int batchId,
+    required bool hasPaid,
+  });
 }
