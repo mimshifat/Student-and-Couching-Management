@@ -199,10 +199,6 @@ void main() {
     expect(find.text('৳ 1,250'), findsOneWidget);
     // Unique due months: Dec 2025, Sep 2026, Oct 2026 -> 3 Months
     expect(find.text('3 Months'), findsOneWidget);
-    expect(find.text('Dec 2025 – Oct 2026'), findsOneWidget);
-    expect(find.text('4'), findsOneWidget); // 4 unpaid bills
-    expect(find.text('Partial Paid'), findsOneWidget);
-    expect(find.text('৳ 50'), findsOneWidget);
 
     // Multi-batch breakdown
     expect(find.text('By Batch'), findsOneWidget);

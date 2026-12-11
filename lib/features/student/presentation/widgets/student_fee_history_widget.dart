@@ -73,37 +73,6 @@ class _StudentFeeHistoryWidgetState extends State<StudentFeeHistoryWidget> {
     return (batchName: batchName, schedule: scheduleStr);
   }
 
-  String _formatPeriodRange(List<FeeRecord> records) {
-    if (records.isEmpty) return '-';
-    FeeRecord earliest = records.first;
-    FeeRecord latest = records.first;
-    int minKey = earliest.year * 12 + earliest.month;
-    int maxKey = minKey;
-
-    for (final r in records) {
-      final key = r.year * 12 + r.month;
-      if (key < minKey) {
-        minKey = key;
-        earliest = r;
-      }
-      if (key > maxKey) {
-        maxKey = key;
-        latest = r;
-      }
-    }
-
-    final startDate = DateTime(earliest.year, earliest.month.clamp(1, 12));
-    final endDate = DateTime(latest.year, latest.month.clamp(1, 12));
-
-    if (earliest.year == latest.year && earliest.month == latest.month) {
-      return DateFormat('MMM yyyy').format(startDate);
-    }
-    if (earliest.year == latest.year) {
-      return '${DateFormat('MMM').format(startDate)} – ${DateFormat('MMM yyyy').format(endDate)}';
-    }
-    return '${DateFormat('MMM yyyy').format(startDate)} – ${DateFormat('MMM yyyy').format(endDate)}';
-  }
-
   Widget _buildTabButton(String title, int count, int index) {
     final isSelected = _selectedTab == index;
     return Expanded(
@@ -156,12 +125,12 @@ class _StudentFeeHistoryWidgetState extends State<StudentFeeHistoryWidget> {
       children: [
         Expanded(
           child: Container(
-            height: 42,
+            height: 38,
             decoration: BoxDecoration(
               color: Colors.grey.shade200,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(9),
             ),
-            padding: const EdgeInsets.all(4),
+            padding: const EdgeInsets.all(3),
             child: Row(
               children: [
                 _buildTabButton('Due', dueCount, 0),
@@ -170,13 +139,13 @@ class _StudentFeeHistoryWidgetState extends State<StudentFeeHistoryWidget> {
             ),
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 8),
         Container(
-          height: 42,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          height: 38,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(9),
             border: Border.all(color: Colors.grey.shade300),
           ),
           child: DropdownButtonHideUnderline(
@@ -185,13 +154,13 @@ class _StudentFeeHistoryWidgetState extends State<StudentFeeHistoryWidget> {
               hint: const Text(
                 'All Years',
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 12.5,
                   fontWeight: FontWeight.w600,
                   color: Colors.black87,
                 ),
               ),
               style: const TextStyle(
-                fontSize: 13,
+                fontSize: 12.5,
                 fontWeight: FontWeight.w600,
                 color: Colors.black87,
               ),
@@ -231,10 +200,6 @@ class _StudentFeeHistoryWidgetState extends State<StudentFeeHistoryWidget> {
   }) {
     final double totalDue =
         dueRecords.fold(0.0, (sum, r) => sum + _recordDue(r));
-    final double totalBilled =
-        dueRecords.fold(0.0, (sum, r) => sum + r.totalAmount);
-    final double totalPartialPaid =
-        dueRecords.fold(0.0, (sum, r) => sum + r.paidAmount);
     final int uniqueMonths =
         dueRecords.map((r) => r.year * 12 + r.month).toSet().length;
     final bool hasOtherYearDue =
@@ -243,10 +208,10 @@ class _StudentFeeHistoryWidgetState extends State<StudentFeeHistoryWidget> {
     if (dueRecords.isEmpty) {
       return Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
           color: _paidBgColor.withValues(alpha: 0.65),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(color: _paidBorderColor),
         ),
         child: Column(
@@ -255,19 +220,19 @@ class _StudentFeeHistoryWidgetState extends State<StudentFeeHistoryWidget> {
             Row(
               children: [
                 Container(
-                  width: 40,
-                  height: 40,
+                  width: 36,
+                  height: 36,
                   decoration: BoxDecoration(
                     color: _paidBgColor,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                   child: const Icon(
                     Icons.check_circle_outline_rounded,
                     color: _paidColor,
-                    size: 22,
+                    size: 19,
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -277,16 +242,16 @@ class _StudentFeeHistoryWidgetState extends State<StudentFeeHistoryWidget> {
                             ? 'Total Due'
                             : 'Due in $_selectedYear',
                         style: const TextStyle(
-                          fontSize: 12.5,
+                          fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: Colors.black54,
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 1),
                       const Text(
                         '৳ 0',
                         style: TextStyle(
-                          fontSize: 22,
+                          fontSize: 20,
                           fontWeight: FontWeight.w800,
                           color: _paidColor,
                         ),
@@ -296,7 +261,7 @@ class _StudentFeeHistoryWidgetState extends State<StudentFeeHistoryWidget> {
                 ),
                 Container(
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(20),
@@ -307,14 +272,14 @@ class _StudentFeeHistoryWidgetState extends State<StudentFeeHistoryWidget> {
                     style: TextStyle(
                       color: _paidColor,
                       fontWeight: FontWeight.bold,
-                      fontSize: 12,
+                      fontSize: 11.5,
                     ),
                   ),
                 ),
               ],
             ),
             if (hasOtherYearDue) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               _buildOtherYearsNotice(overallTotalDue),
             ],
           ],
@@ -346,20 +311,20 @@ class _StudentFeeHistoryWidgetState extends State<StudentFeeHistoryWidget> {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           colors: [Color(0xFFFFF8F8), Color(0xFFFFF1F2)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: _dueBorderColor),
         boxShadow: [
           BoxShadow(
-            color: _dueColor.withValues(alpha: 0.06),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            color: _dueColor.withValues(alpha: 0.05),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
@@ -370,20 +335,20 @@ class _StudentFeeHistoryWidgetState extends State<StudentFeeHistoryWidget> {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Container(
-                width: 42,
-                height: 42,
+                width: 36,
+                height: 36,
                 decoration: BoxDecoration(
                   color: _dueBgColor,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: _dueBorderColor),
                 ),
                 child: const Icon(
                   Icons.account_balance_wallet_outlined,
                   color: _dueColor,
-                  size: 22,
+                  size: 19,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -393,16 +358,16 @@ class _StudentFeeHistoryWidgetState extends State<StudentFeeHistoryWidget> {
                           ? 'Total Due (All Years)'
                           : 'Total Due ($_selectedYear)',
                       style: const TextStyle(
-                        fontSize: 12.5,
+                        fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: Colors.black54,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 1),
                     Text(
                       '৳ ${_formatAmount(totalDue)}',
                       style: const TextStyle(
-                        fontSize: 24,
+                        fontSize: 20,
                         fontWeight: FontWeight.w800,
                         color: _dueColor,
                         letterSpacing: -0.3,
@@ -414,7 +379,7 @@ class _StudentFeeHistoryWidgetState extends State<StudentFeeHistoryWidget> {
               const SizedBox(width: 8),
               Container(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
@@ -425,33 +390,20 @@ class _StudentFeeHistoryWidgetState extends State<StudentFeeHistoryWidget> {
                   style: const TextStyle(
                     color: _dueColor,
                     fontWeight: FontWeight.bold,
-                    fontSize: 12,
+                    fontSize: 11.5,
                   ),
                 ),
               ),
             ],
           ),
-          const Divider(height: 22, thickness: 1, color: _dueBorderColor),
-          _buildSummaryMetricsRow(
-            leftLabel: 'Due Period',
-            leftValue: _formatPeriodRange(dueRecords),
-            centerLabel: 'Unpaid Bills',
-            centerValue: '${dueRecords.length}',
-            rightLabel: totalPartialPaid > 0 ? 'Partial Paid' : 'Total Fee',
-            rightValue:
-                '৳ ${_formatAmount(totalPartialPaid > 0 ? totalPartialPaid : totalBilled)}',
-            rightValueColor:
-                totalPartialPaid > 0 ? _paidColor : Colors.black87,
-            dividerColor: _dueBorderColor,
-          ),
           if (batchEntries.length > 1) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.85),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(9),
                 border: Border.all(color: _dueBorderColor.withValues(alpha: 0.8)),
               ),
               child: Column(
@@ -465,41 +417,41 @@ class _StudentFeeHistoryWidgetState extends State<StudentFeeHistoryWidget> {
                       color: Colors.black54,
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 4),
                   ...batchEntries.asMap().entries.map((entry) {
                     final idx = entry.key;
                     final item = entry.value;
                     final mCount = item.value.months.length;
                     return Padding(
-                      padding: EdgeInsets.only(top: idx == 0 ? 0 : 5),
+                      padding: EdgeInsets.only(top: idx == 0 ? 0 : 4),
                       child: Row(
                         children: [
                           Container(
-                            width: 6,
-                            height: 6,
+                            width: 5,
+                            height: 5,
                             decoration: const BoxDecoration(
                               color: _dueColor,
                               shape: BoxShape.circle,
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: 7),
                           Expanded(
                             child: Text(
                               '${item.key} ($mCount mo)',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                fontSize: 12.5,
+                                fontSize: 12,
                                 color: Colors.black87,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
                           ),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: 10),
                           Text(
                             '৳ ${_formatAmount(item.value.due)}',
                             style: const TextStyle(
-                              fontSize: 12.5,
+                              fontSize: 12,
                               fontWeight: FontWeight.w700,
                               color: _dueColor,
                             ),
@@ -513,7 +465,7 @@ class _StudentFeeHistoryWidgetState extends State<StudentFeeHistoryWidget> {
             ),
           ],
           if (hasOtherYearDue) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             _buildOtherYearsNotice(overallTotalDue),
           ],
         ],
@@ -568,15 +520,13 @@ class _StudentFeeHistoryWidgetState extends State<StudentFeeHistoryWidget> {
         paidRecords.fold(0.0, (sum, r) => sum + r.paidAmount);
     final int uniqueMonths =
         paidRecords.map((r) => r.year * 12 + r.month).toSet().length;
-    final int uniqueBatches =
-        paidRecords.map((r) => _parseBatchInfo(r).batchName).toSet().length;
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: _paidBgColor.withValues(alpha: 0.7),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: _paidBorderColor),
       ),
       child: Column(
@@ -586,20 +536,20 @@ class _StudentFeeHistoryWidgetState extends State<StudentFeeHistoryWidget> {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Container(
-                width: 42,
-                height: 42,
+                width: 36,
+                height: 36,
                 decoration: BoxDecoration(
                   color: _paidBgColor,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: _paidBorderColor),
                 ),
                 child: const Icon(
                   Icons.verified_outlined,
                   color: _paidColor,
-                  size: 22,
+                  size: 19,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -609,16 +559,16 @@ class _StudentFeeHistoryWidgetState extends State<StudentFeeHistoryWidget> {
                           ? 'Total Paid (All Years)'
                           : 'Total Paid ($_selectedYear)',
                       style: const TextStyle(
-                        fontSize: 12.5,
+                        fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: Colors.black54,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 1),
                     Text(
                       '৳ ${_formatAmount(totalPaid)}',
                       style: const TextStyle(
-                        fontSize: 22,
+                        fontSize: 20,
                         fontWeight: FontWeight.w800,
                         color: _paidColor,
                         letterSpacing: -0.3,
@@ -630,7 +580,7 @@ class _StudentFeeHistoryWidgetState extends State<StudentFeeHistoryWidget> {
               const SizedBox(width: 8),
               Container(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
@@ -641,104 +591,11 @@ class _StudentFeeHistoryWidgetState extends State<StudentFeeHistoryWidget> {
                   style: const TextStyle(
                     color: _paidColor,
                     fontWeight: FontWeight.bold,
-                    fontSize: 12,
+                    fontSize: 11.5,
                   ),
                 ),
               ),
             ],
-          ),
-          if (paidRecords.isNotEmpty) ...[
-            const Divider(height: 22, thickness: 1, color: _paidBorderColor),
-            _buildSummaryMetricsRow(
-              leftLabel: 'Period',
-              leftValue: _formatPeriodRange(paidRecords),
-              centerLabel: 'Paid Bills',
-              centerValue: '${paidRecords.length}',
-              rightLabel: 'Batches',
-              rightValue: '$uniqueBatches',
-              rightValueColor: Colors.black87,
-              dividerColor: _paidBorderColor,
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSummaryMetricsRow({
-    required String leftLabel,
-    required String leftValue,
-    required String centerLabel,
-    required String centerValue,
-    required String rightLabel,
-    required String rightValue,
-    required Color rightValueColor,
-    required Color dividerColor,
-  }) {
-    return Row(
-      children: [
-        Expanded(
-          flex: 4,
-          child: _buildMetricCell(
-            label: leftLabel,
-            value: leftValue,
-            alignment: CrossAxisAlignment.start,
-          ),
-        ),
-        Container(width: 1, height: 28, color: dividerColor),
-        Expanded(
-          flex: 3,
-          child: _buildMetricCell(
-            label: centerLabel,
-            value: centerValue,
-            alignment: CrossAxisAlignment.center,
-          ),
-        ),
-        Container(width: 1, height: 28, color: dividerColor),
-        Expanded(
-          flex: 3,
-          child: _buildMetricCell(
-            label: rightLabel,
-            value: rightValue,
-            alignment: CrossAxisAlignment.end,
-            valueColor: rightValueColor,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildMetricCell({
-    required String label,
-    required String value,
-    required CrossAxisAlignment alignment,
-    Color valueColor = Colors.black87,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6),
-      child: Column(
-        crossAxisAlignment: alignment,
-        children: [
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 11,
-              color: Colors.black54,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w700,
-              color: valueColor,
-            ),
           ),
         ],
       ),
@@ -754,24 +611,24 @@ class _StudentFeeHistoryWidgetState extends State<StudentFeeHistoryWidget> {
     final double dueAmount = _recordDue(record);
 
     return Padding(
-      padding: const EdgeInsets.all(16.0),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: 44,
-            height: 44,
+            width: 34,
+            height: 34,
             decoration: BoxDecoration(
               color: const Color(0xFFE8F5E9),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(9),
             ),
             child: const Icon(
               Icons.receipt_long_outlined,
               color: Color(0xFF2E7D32),
-              size: 22,
+              size: 18,
             ),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -779,17 +636,18 @@ class _StudentFeeHistoryWidgetState extends State<StudentFeeHistoryWidget> {
                 Text(
                   batchInfo.batchName,
                   style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13.5,
+                    height: 1.25,
                     color: Colors.black87,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 2),
                 Text(
                   yearMonthStr,
                   style: TextStyle(
                     color: Colors.black87.withValues(alpha: 0.72),
-                    fontSize: 13,
+                    fontSize: 12,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -799,23 +657,23 @@ class _StudentFeeHistoryWidgetState extends State<StudentFeeHistoryWidget> {
                     batchInfo.schedule,
                     style: const TextStyle(
                       color: Colors.black54,
-                      fontSize: 12,
+                      fontSize: 11.5,
                     ),
                   ),
                 ],
-                const SizedBox(height: 6),
+                const SizedBox(height: 3),
                 Text(
                   'Total: ৳${_formatAmount(record.totalAmount)}  |  Paid: ৳${_formatAmount(record.paidAmount)}',
                   style: const TextStyle(
                     color: Colors.black54,
-                    fontSize: 12,
+                    fontSize: 11.5,
                   ),
                 ),
                 if (record.note != null && record.note!.isNotEmpty) ...[
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 4),
                   Container(
                     padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                     decoration: BoxDecoration(
                       color: Colors.amber.shade50,
                       borderRadius: BorderRadius.circular(4),
@@ -847,13 +705,13 @@ class _StudentFeeHistoryWidgetState extends State<StudentFeeHistoryWidget> {
               ],
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 8),
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Container(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: isPaid ? _paidBgColor : _dueBgColor,
                   borderRadius: BorderRadius.circular(6),
@@ -863,11 +721,11 @@ class _StudentFeeHistoryWidgetState extends State<StudentFeeHistoryWidget> {
                   style: TextStyle(
                     color: isPaid ? _paidColor : _dueColor,
                     fontWeight: FontWeight.bold,
-                    fontSize: 12,
+                    fontSize: 11.5,
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               if (!isPaid)
                 InkWell(
                   borderRadius: BorderRadius.circular(6),
@@ -886,7 +744,7 @@ class _StudentFeeHistoryWidgetState extends State<StudentFeeHistoryWidget> {
                   },
                   child: Container(
                     padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
                       color: const Color(0xFFE3F2FD),
                       borderRadius: BorderRadius.circular(6),
@@ -894,13 +752,13 @@ class _StudentFeeHistoryWidgetState extends State<StudentFeeHistoryWidget> {
                     child: const Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.payment, size: 14, color: Colors.blue),
+                        Icon(Icons.payment, size: 13, color: Colors.blue),
                         SizedBox(width: 4),
                         Text(
                           'Pay',
                           style: TextStyle(
                             color: Colors.blue,
-                            fontSize: 12,
+                            fontSize: 11.5,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -989,7 +847,7 @@ class _StudentFeeHistoryWidgetState extends State<StudentFeeHistoryWidget> {
               }
             },
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
           color: _paidBgColor,
           borderRadius: BorderRadius.circular(6),
@@ -1006,13 +864,13 @@ class _StudentFeeHistoryWidgetState extends State<StudentFeeHistoryWidget> {
             : const Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.message, size: 14, color: _paidColor),
+                  Icon(Icons.message, size: 13, color: _paidColor),
                   SizedBox(width: 4),
                   Text(
                     'Message',
                     style: TextStyle(
                       color: _paidColor,
-                      fontSize: 12,
+                      fontSize: 11.5,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -1072,7 +930,7 @@ class _StudentFeeHistoryWidgetState extends State<StudentFeeHistoryWidget> {
                   dueCount: dueRecords.length,
                   paidCount: paidRecords.length,
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 10),
                 if (_selectedTab == 0)
                   _buildDueSummaryCard(
                     dueRecords: dueRecords,
@@ -1080,17 +938,17 @@ class _StudentFeeHistoryWidgetState extends State<StudentFeeHistoryWidget> {
                   )
                 else
                   _buildPaidSummaryCard(paidRecords),
-                const SizedBox(height: 14),
+                const SizedBox(height: 10),
                 if (filteredRecords.isEmpty)
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(
-                      vertical: 28,
-                      horizontal: 16,
+                      vertical: 24,
+                      horizontal: 14,
                     ),
                     decoration: BoxDecoration(
                       color: const Color(0xFFFAFAFA),
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: Colors.grey.shade200),
                     ),
                     child: Text(
@@ -1100,7 +958,7 @@ class _StudentFeeHistoryWidgetState extends State<StudentFeeHistoryWidget> {
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         color: Colors.black54,
-                        fontSize: 13.5,
+                        fontSize: 13,
                       ),
                     ),
                   )
@@ -1108,7 +966,7 @@ class _StudentFeeHistoryWidgetState extends State<StudentFeeHistoryWidget> {
                   Container(
                     decoration: BoxDecoration(
                       color: const Color(0xFFFAFAFA),
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: Colors.grey.shade200),
                     ),
                     child: ListView.separated(

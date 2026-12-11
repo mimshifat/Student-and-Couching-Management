@@ -108,7 +108,7 @@ class StudentDetailScreen extends StatelessWidget {
               handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context),
             ),
             SliverPadding(
-              padding: const EdgeInsets.all(16.0),
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
               sliver: SliverToBoxAdapter(child: child),
             ),
           ],

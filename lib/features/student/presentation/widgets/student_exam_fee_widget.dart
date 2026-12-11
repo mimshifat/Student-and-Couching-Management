@@ -29,7 +29,7 @@ class _StudentExamFeeWidgetState extends State<StudentExamFeeWidget> {
   static const Color _paidBorderColor = Color(0xFFC8E6C9);
 
   int? _selectedYear;
-  int _selectedFilter = 0; // 0 = All, 1 = Due, 2 = Paid
+  int _selectedFilter = 0; // 0 = Due, 1 = Paid
   final Set<int> _updatingExamIds = {};
 
   @override
@@ -82,7 +82,6 @@ class _StudentExamFeeWidgetState extends State<StudentExamFeeWidget> {
 
   Widget _buildFilterBar({
     required List<int> availableYears,
-    required int allCount,
     required int dueCount,
     required int paidCount,
   }) {
@@ -91,28 +90,27 @@ class _StudentExamFeeWidgetState extends State<StudentExamFeeWidget> {
       children: [
         Expanded(
           child: Container(
-            height: 42,
+            height: 38,
             decoration: BoxDecoration(
               color: Colors.grey.shade200,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(9),
             ),
-            padding: const EdgeInsets.all(4),
+            padding: const EdgeInsets.all(3),
             child: Row(
               children: [
-                _buildFilterButton('All ($allCount)', 0),
-                _buildFilterButton('Due ($dueCount)', 1),
-                _buildFilterButton('Paid ($paidCount)', 2),
+                _buildFilterButton('Due ($dueCount)', 0),
+                _buildFilterButton('Paid ($paidCount)', 1),
               ],
             ),
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 8),
         Container(
-          height: 42,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          height: 38,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(9),
             border: Border.all(color: Colors.grey.shade300),
           ),
           child: DropdownButtonHideUnderline(
@@ -121,13 +119,13 @@ class _StudentExamFeeWidgetState extends State<StudentExamFeeWidget> {
               hint: const Text(
                 'All Years',
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 12.5,
                   fontWeight: FontWeight.w600,
                   color: Colors.black87,
                 ),
               ),
               style: const TextStyle(
-                fontSize: 13,
+                fontSize: 12.5,
                 fontWeight: FontWeight.w600,
                 color: Colors.black87,
               ),
@@ -164,41 +162,53 @@ class _StudentExamFeeWidgetState extends State<StudentExamFeeWidget> {
     final paidItems = yearItems.where((e) => e.hasPaid).toList();
     final unpaidItems = yearItems.where((e) => !e.hasPaid).toList();
 
-    final double totalFee =
-        yearItems.fold(0.0, (sum, e) => sum + e.examFee);
     final double totalPaid =
         paidItems.fold(0.0, (sum, e) => sum + e.examFee);
     final double totalDue =
         unpaidItems.fold(0.0, (sum, e) => sum + e.examFee);
 
-    final bool allPaid = unpaidItems.isEmpty;
-    final Color accentColor = allPaid ? _paidColor : _dueColor;
-    final Color bgColor = allPaid ? _paidBgColor : _dueBgColor;
-    final Color borderColor = allPaid ? _paidBorderColor : _dueBorderColor;
+    final bool isPaidTab = _selectedFilter == 1;
+    final bool useGreenStyle = isPaidTab || unpaidItems.isEmpty;
+    final Color accentColor = useGreenStyle ? _paidColor : _dueColor;
+    final Color bgColor = useGreenStyle ? _paidBgColor : _dueBgColor;
+    final Color borderColor =
+        useGreenStyle ? _paidBorderColor : _dueBorderColor;
     final bool hasOtherYearDue =
-        _selectedYear != null && overallTotalDue > totalDue + 0.01;
+        !isPaidTab && _selectedYear != null && overallTotalDue > totalDue + 0.01;
+
+    final String titleText;
+    if (isPaidTab) {
+      titleText = _selectedYear == null
+          ? 'Exam Fee Paid (All Years)'
+          : 'Exam Fee Paid ($_selectedYear)';
+    } else {
+      titleText = _selectedYear == null
+          ? 'Exam Fee Due (All Years)'
+          : 'Exam Fee Due ($_selectedYear)';
+    }
+    final double displayAmount = isPaidTab ? totalPaid : totalDue;
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        gradient: allPaid
+        gradient: useGreenStyle
             ? null
             : const LinearGradient(
                 colors: [Color(0xFFFFF8F8), Color(0xFFFFF1F2)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
-        color: allPaid ? _paidBgColor.withValues(alpha: 0.7) : null,
-        borderRadius: BorderRadius.circular(16),
+        color: useGreenStyle ? _paidBgColor.withValues(alpha: 0.7) : null,
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: borderColor),
-        boxShadow: allPaid
+        boxShadow: useGreenStyle
             ? null
             : [
                 BoxShadow(
-                  color: _dueColor.withValues(alpha: 0.06),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
+                  color: _dueColor.withValues(alpha: 0.05),
+                  blurRadius: 8,
+                  offset: const Offset(0, 3),
                 ),
               ],
       ),
@@ -209,41 +219,41 @@ class _StudentExamFeeWidgetState extends State<StudentExamFeeWidget> {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Container(
-                width: 42,
-                height: 42,
+                width: 36,
+                height: 36,
                 decoration: BoxDecoration(
                   color: bgColor,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: borderColor),
                 ),
                 child: Icon(
-                  allPaid
-                      ? Icons.check_circle_outline_rounded
-                      : Icons.quiz_outlined,
+                  isPaidTab
+                      ? Icons.verified_outlined
+                      : unpaidItems.isEmpty
+                          ? Icons.check_circle_outline_rounded
+                          : Icons.quiz_outlined,
                   color: accentColor,
-                  size: 22,
+                  size: 19,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      _selectedYear == null
-                          ? 'Exam Fee Due (All Years)'
-                          : 'Exam Fee Due ($_selectedYear)',
+                      titleText,
                       style: const TextStyle(
-                        fontSize: 12.5,
+                        fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: Colors.black54,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 1),
                     Text(
-                      '৳ ${_formatAmount(totalDue)}',
+                      '৳ ${_formatAmount(displayAmount)}',
                       style: TextStyle(
-                        fontSize: 24,
+                        fontSize: 20,
                         fontWeight: FontWeight.w800,
                         color: accentColor,
                         letterSpacing: -0.3,
@@ -255,7 +265,7 @@ class _StudentExamFeeWidgetState extends State<StudentExamFeeWidget> {
               const SizedBox(width: 8),
               Container(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
@@ -266,47 +276,14 @@ class _StudentExamFeeWidgetState extends State<StudentExamFeeWidget> {
                   style: TextStyle(
                     color: accentColor,
                     fontWeight: FontWeight.bold,
-                    fontSize: 12,
+                    fontSize: 11.5,
                   ),
                 ),
               ),
             ],
           ),
-          const Divider(height: 22, thickness: 1, color: Colors.black12),
-          Row(
-            children: [
-              Expanded(
-                flex: 3,
-                child: _buildMetricCell(
-                  label: 'Total Fee',
-                  value: '৳ ${_formatAmount(totalFee)}',
-                  alignment: CrossAxisAlignment.start,
-                ),
-              ),
-              Container(width: 1, height: 28, color: borderColor),
-              Expanded(
-                flex: 3,
-                child: _buildMetricCell(
-                  label: 'Paid (${paidItems.length})',
-                  value: '৳ ${_formatAmount(totalPaid)}',
-                  alignment: CrossAxisAlignment.center,
-                  valueColor: _paidColor,
-                ),
-              ),
-              Container(width: 1, height: 28, color: borderColor),
-              Expanded(
-                flex: 3,
-                child: _buildMetricCell(
-                  label: 'Due (${unpaidItems.length})',
-                  value: '৳ ${_formatAmount(totalDue)}',
-                  alignment: CrossAxisAlignment.end,
-                  valueColor: totalDue > 0 ? _dueColor : _paidColor,
-                ),
-              ),
-            ],
-          ),
           if (hasOtherYearDue) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               decoration: BoxDecoration(
@@ -349,43 +326,6 @@ class _StudentExamFeeWidgetState extends State<StudentExamFeeWidget> {
               ),
             ),
           ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMetricCell({
-    required String label,
-    required String value,
-    required CrossAxisAlignment alignment,
-    Color valueColor = Colors.black87,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6),
-      child: Column(
-        crossAxisAlignment: alignment,
-        children: [
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 11,
-              color: Colors.black54,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w700,
-              color: valueColor,
-            ),
-          ),
         ],
       ),
     );
@@ -454,84 +394,87 @@ class _StudentExamFeeWidgetState extends State<StudentExamFeeWidget> {
     }
 
     return Padding(
-      padding: const EdgeInsets.all(16.0),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           InkWell(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(9),
             onTap: () => _openExamDetails(item),
             child: Container(
-              width: 44,
-              height: 44,
+              width: 34,
+              height: 34,
               decoration: BoxDecoration(
                 color: const Color(0xFFE8EAFA),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(9),
               ),
               child: const Icon(
                 Icons.assignment_outlined,
                 color: _navy,
-                size: 22,
+                size: 18,
               ),
             ),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 10),
           Expanded(
             child: InkWell(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(6),
               onTap: () => _openExamDetails(item),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          item.examTitle,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 15,
-                            color: _navy,
+                  Text.rich(
+                    TextSpan(
+                      text: item.examTitle,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.5,
+                        height: 1.25,
+                        color: _navy,
+                      ),
+                      children: const [
+                        WidgetSpan(
+                          alignment: PlaceholderAlignment.middle,
+                          child: Padding(
+                            padding: EdgeInsets.only(left: 2),
+                            child: Icon(
+                              Icons.chevron_right_rounded,
+                              size: 16,
+                              color: Colors.black38,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 2),
-                      const Icon(
-                        Icons.chevron_right_rounded,
-                        size: 18,
-                        color: Colors.black38,
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 2),
                   Text(
                     '${item.displayBatchName} • ${item.examType}',
                     style: TextStyle(
                       color: Colors.black87.withValues(alpha: 0.72),
-                      fontSize: 12.5,
+                      fontSize: 12,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 2),
                   Text(
                     '$dateStr$resultPart',
                     style: const TextStyle(
                       color: Colors.black54,
-                      fontSize: 12,
+                      fontSize: 11.5,
                     ),
                   ),
                 ],
               ),
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 8),
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Container(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: item.hasPaid ? _paidBgColor : _dueBgColor,
                   borderRadius: BorderRadius.circular(6),
@@ -543,17 +486,17 @@ class _StudentExamFeeWidgetState extends State<StudentExamFeeWidget> {
                   style: TextStyle(
                     color: item.hasPaid ? _paidColor : _dueColor,
                     fontWeight: FontWeight.bold,
-                    fontSize: 12,
+                    fontSize: 11.5,
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               InkWell(
                 borderRadius: BorderRadius.circular(6),
                 onTap: isUpdating ? null : () => _handleTogglePaid(item),
                 child: Container(
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
                     color: item.hasPaid
                         ? Colors.grey.shade100
@@ -576,7 +519,7 @@ class _StudentExamFeeWidgetState extends State<StudentExamFeeWidget> {
                               item.hasPaid
                                   ? Icons.undo
                                   : Icons.check_circle_outline,
-                              size: 14,
+                              size: 13,
                               color:
                                   item.hasPaid ? Colors.black54 : Colors.blue,
                             ),
@@ -586,7 +529,7 @@ class _StudentExamFeeWidgetState extends State<StudentExamFeeWidget> {
                               style: TextStyle(
                                 color:
                                     item.hasPaid ? Colors.black54 : Colors.blue,
-                                fontSize: 12,
+                                fontSize: 11.5,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -661,11 +604,7 @@ class _StudentExamFeeWidgetState extends State<StudentExamFeeWidget> {
         final dueItems = yearItems.where((e) => !e.hasPaid).toList();
         final paidItems = yearItems.where((e) => e.hasPaid).toList();
 
-        final filteredItems = _selectedFilter == 0
-            ? yearItems
-            : _selectedFilter == 1
-                ? dueItems
-                : paidItems;
+        final filteredItems = _selectedFilter == 0 ? dueItems : paidItems;
 
         final double overallTotalDue = allItems
             .where((e) => !e.hasPaid)
@@ -676,39 +615,38 @@ class _StudentExamFeeWidgetState extends State<StudentExamFeeWidget> {
           children: [
             _buildFilterBar(
               availableYears: availableYears,
-              allCount: yearItems.length,
               dueCount: dueItems.length,
               paidCount: paidItems.length,
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 10),
             _buildSummaryCard(
               yearItems: yearItems,
               overallTotalDue: overallTotalDue,
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 10),
             if (filteredItems.isEmpty)
               Container(
                 width: double.infinity,
                 padding:
-                    const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
+                    const EdgeInsets.symmetric(vertical: 24, horizontal: 14),
                 decoration: BoxDecoration(
                   color: const Color(0xFFFAFAFA),
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: Colors.grey.shade200),
                 ),
                 child: Text(
-                  _selectedFilter == 1
+                  _selectedFilter == 0
                       ? 'No unpaid exam fees for selected filters.'
                       : 'No paid exam fees for selected filters.',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.black54, fontSize: 13.5),
+                  style: const TextStyle(color: Colors.black54, fontSize: 13),
                 ),
               )
             else
               Container(
                 decoration: BoxDecoration(
                   color: const Color(0xFFFAFAFA),
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: Colors.grey.shade200),
                 ),
                 child: ListView.separated(

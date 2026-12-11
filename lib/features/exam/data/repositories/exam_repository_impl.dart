@@ -438,7 +438,9 @@ class ExamRepositoryImpl implements ExamRepository {
     ''', [studentId, studentId]);
 
     return maps
-        .map((m) => StudentExamFeeModel.fromMap(m, studentId: studentId))
+        .map<StudentExamFee>(
+          (m) => StudentExamFeeModel.fromMap(m, studentId: studentId),
+        )
         .toList();
   }
 

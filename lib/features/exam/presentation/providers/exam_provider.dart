@@ -311,7 +311,9 @@ class ExamProvider with ChangeNotifier {
     notifyListeners();
 
     try {
-      _studentExamFees = await _repository.getExamFeesForStudent(studentId);
+      _studentExamFees = List<StudentExamFee>.from(
+        await _repository.getExamFeesForStudent(studentId),
+      );
     } catch (e) {
       _studentExamFeesError = e.toString();
     } finally {
@@ -330,7 +332,9 @@ class ExamProvider with ChangeNotifier {
     final studentId = _activeStudentExamFeeStudentId;
     if (studentId == null) return;
     try {
-      _studentExamFees = await _repository.getExamFeesForStudent(studentId);
+      _studentExamFees = List<StudentExamFee>.from(
+        await _repository.getExamFeesForStudent(studentId),
+      );
       _studentExamFeesError = null;
     } catch (e) {
       _studentExamFeesError = e.toString();
