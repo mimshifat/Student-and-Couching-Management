@@ -96,37 +96,33 @@ class AnnualReportProvider with ChangeNotifier {
   // ── grouping ──────────────────────────────────────────────────────────────
 
   List<AnnualReportEntry> _groupRows(List<Map<String, dynamic>> rows) {
-    final Map<int, AnnualReportEntry> map = {};
+    final Map<int, _StudentBatchAccumulator> map = {};
 
     for (final row in rows) {
       final studentId = row['student_id'] as int;
+      final acc = map.putIfAbsent(
+        studentId,
+        () => _StudentBatchAccumulator(
+          studentId: studentId,
+          studentName: row['student_name'] as String? ?? '[Deleted Student]',
+          phone: row['phone'] as String?,
+        ),
+      );
+
+      final batchId = row['batch_id'] as int?;
+      final isActive = row['leave_date'] == null;
       final batchInfo = BatchInfo(
+        batchId: batchId,
         batchName: row['batch_name_snapshot'] as String?,
         studentClass: row['student_class'] as String?,
         scheduleDays: row['schedule_days'] as String?,
         timeSlot: row['time_slot'] as String?,
       );
 
-      if (map.containsKey(studentId)) {
-        // Append batch to existing entry
-        final existing = map[studentId]!;
-        map[studentId] = AnnualReportEntry(
-          studentId: existing.studentId,
-          studentName: existing.studentName,
-          phone: existing.phone,
-          batches: [...existing.batches, batchInfo],
-        );
-      } else {
-        map[studentId] = AnnualReportEntry(
-          studentId: studentId,
-          studentName: row['student_name'] as String? ?? '[Deleted Student]',
-          phone: row['phone'] as String?,
-          batches: [batchInfo],
-        );
-      }
+      acc.addOrUpdateBatch(batchInfo, isActive: isActive);
     }
 
-    return map.values.toList();
+    return map.values.map((acc) => acc.toEntry()).toList();
   }
 
   // ── PDF builder helpers ───────────────────────────────────────────────────
@@ -205,20 +201,7 @@ class AnnualReportProvider with ChangeNotifier {
       );
     }
 
-    final data = _entries.asMap().entries.map((e) {
-      final index = e.key;
-      final entry = e.value;
-      final classText = entry.batches.map((b) => b.studentClass ?? '-').join('\n');
-      final batchText = entry.batches.map((b) => b.batchName ?? '-').join('\n');
-      final scheduleText = entry.batches.map((b) {
-        final parts = [b.scheduleDays, b.timeSlot]
-            .where((s) => s != null && s.isNotEmpty)
-            .join(' ');
-        return parts.isEmpty ? '-' : parts;
-      }).join('\n');
-
-      return ['${index + 1}', entry.studentName, entry.phone ?? '-', classText, batchText, scheduleText];
-    }).toList();
+    final data = buildPdfTableRows(_entries);
 
     return pw.TableHelper.fromTextArray(
       headers: headers,
@@ -241,5 +224,108 @@ class AnnualReportProvider with ChangeNotifier {
     );
   }
 
+  /// Returns unique non-empty student classes joined by newlines, or `'-'` if none.
+  static String formatUniqueClasses(List<BatchInfo> batches) {
+    final seen = <String>{};
+    final classes = <String>[];
+    for (final b in batches) {
+      final cls = b.studentClass?.trim();
+      if (cls != null && cls.isNotEmpty && seen.add(cls.toLowerCase())) {
+        classes.add(cls);
+      }
+    }
+    return classes.isEmpty ? '-' : classes.join('\n');
+  }
 
+  /// Formats [entries] into rows for the Annual Report PDF table.
+  static List<List<String>> buildPdfTableRows(List<AnnualReportEntry> entries) {
+    return entries.asMap().entries.map((e) {
+      final index = e.key;
+      final entry = e.value;
+      final classText = formatUniqueClasses(entry.batches);
+      final batchText = entry.batches
+          .map((b) => (b.batchName != null && b.batchName!.trim().isNotEmpty) ? b.batchName!.trim() : '-')
+          .join('\n');
+      final scheduleText = entry.batches.map((b) {
+        final parts = [b.scheduleDays?.trim(), b.timeSlot?.trim()]
+            .where((s) => s != null && s.isNotEmpty)
+            .join(' ');
+        return parts.isEmpty ? '-' : parts;
+      }).join('\n');
+
+      return ['${index + 1}', entry.studentName, entry.phone ?? '-', classText, batchText, scheduleText];
+    }).toList();
+  }
+}
+
+/// Accumulates deduplicated batch enrollments for one student.
+class _StudentBatchAccumulator {
+  final int studentId;
+  final String studentName;
+  final String? phone;
+  final List<BatchInfo> _batches = [];
+  final List<bool> _isActiveFlags = [];
+  final Map<int, int> _batchIdToIndex = {};
+  final Map<String, int> _snapshotKeyToIndex = {};
+
+  _StudentBatchAccumulator({
+    required this.studentId,
+    required this.studentName,
+    this.phone,
+  });
+
+  void addOrUpdateBatch(BatchInfo batch, {required bool isActive}) {
+    final snapshotKey = _buildSnapshotKey(batch);
+    int? existingIndex = batch.batchId != null ? _batchIdToIndex[batch.batchId!] : null;
+    if (existingIndex == null && snapshotKey != null) {
+      existingIndex = _snapshotKeyToIndex[snapshotKey];
+    }
+
+    if (existingIndex == null) {
+      final newIndex = _batches.length;
+      _batches.add(batch);
+      _isActiveFlags.add(isActive);
+      if (batch.batchId != null) _batchIdToIndex[batch.batchId!] = newIndex;
+      if (snapshotKey != null) _snapshotKeyToIndex[snapshotKey] = newIndex;
+      return;
+    }
+
+    // Prefer an active enrollment over a closed one; otherwise keep the latest.
+    final existingIsActive = _isActiveFlags[existingIndex];
+    if (isActive || !existingIsActive) {
+      final existing = _batches[existingIndex];
+      _batches[existingIndex] = BatchInfo(
+        batchId: batch.batchId ?? existing.batchId,
+        batchName: _nonEmptyOrFallback(batch.batchName, existing.batchName),
+        studentClass: _nonEmptyOrFallback(batch.studentClass, existing.studentClass),
+        scheduleDays: _nonEmptyOrFallback(batch.scheduleDays, existing.scheduleDays),
+        timeSlot: _nonEmptyOrFallback(batch.timeSlot, existing.timeSlot),
+      );
+      _isActiveFlags[existingIndex] = isActive;
+      if (batch.batchId != null) _batchIdToIndex[batch.batchId!] = existingIndex;
+      if (snapshotKey != null) _snapshotKeyToIndex[snapshotKey] = existingIndex;
+    }
+  }
+
+  AnnualReportEntry toEntry() {
+    return AnnualReportEntry(
+      studentId: studentId,
+      studentName: studentName,
+      phone: phone,
+      batches: List.unmodifiable(_batches),
+    );
+  }
+
+  static String? _buildSnapshotKey(BatchInfo batch) {
+    final name = (batch.batchName ?? '').trim().toLowerCase();
+    if (name.isEmpty) return null;
+    final days = (batch.scheduleDays ?? '').trim().toLowerCase();
+    final time = (batch.timeSlot ?? '').trim().toLowerCase();
+    return '$name|$days|$time';
+  }
+
+  static String? _nonEmptyOrFallback(String? primary, String? fallback) {
+    if (primary != null && primary.trim().isNotEmpty) return primary;
+    return fallback;
+  }
 }

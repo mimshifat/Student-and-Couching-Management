@@ -154,6 +154,8 @@ class EnrollmentRepositoryImpl implements EnrollmentRepository {
     return await db.rawQuery('''
       SELECT
         e.student_id,
+        e.batch_id,
+        e.leave_date,
         COALESCE(s.name, '[Deleted Student]') AS student_name,
         s.phone,
         e.student_class,
@@ -163,7 +165,7 @@ class EnrollmentRepositoryImpl implements EnrollmentRepository {
       FROM $_tableName e
       LEFT JOIN students s ON e.student_id = s.id
       WHERE strftime('%Y', e.join_date) = ?
-      ORDER BY student_name ASC, e.join_date ASC
+      ORDER BY student_name ASC, e.join_date ASC, e.id ASC
     ''', [year.toString()]);
   }
 

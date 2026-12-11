@@ -23,6 +23,9 @@ class AnnualReportEntry {
 /// Snapshot of one batch enrollment — all fields captured at enrollment time.
 /// Remains accurate even if the batch is later edited or deleted.
 class BatchInfo {
+  /// Batch ID from the enrollments table (nullable for legacy/test construction).
+  final int? batchId;
+
   /// Batch name as it was when the student enrolled (snapshot).
   final String? batchName;
 
@@ -36,6 +39,7 @@ class BatchInfo {
   final String? timeSlot;
 
   const BatchInfo({
+    this.batchId,
     this.batchName,
     this.studentClass,
     this.scheduleDays,
